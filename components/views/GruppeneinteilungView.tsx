@@ -15,6 +15,7 @@ import SegmentedControl, { SegmentedControlOption } from '../ui/SegmentedControl
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
 import AiKeyMissingModal from '../modals/AiKeyMissingModal';
+import { GEMINI_MODEL } from '../../constants';
 import GroupGradingModal from '../modals/GroupGradingModal';
 
 type Mode = 'zufällig' | 'manuell' | 'intelligent';
@@ -275,7 +276,7 @@ const GruppeneinteilungView: React.FC = () => {
             const fullPrompt = `SchülerInnenliste: ${JSON.stringify(anonymousStudents)}\n\nAnweisung des Nutzers: "${processedAiPrompt}"`;
             
             const response = await ai.models.generateContent({
-                model: 'gemini-2.5-flash',
+                model: GEMINI_MODEL,
                 contents: fullPrompt,
                 config: {
                     systemInstruction,

@@ -15,6 +15,7 @@ import Switch from '../ui/Switch';
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
 import AiKeyMissingModal from '../modals/AiKeyMissingModal';
+import { GEMINI_MODEL } from '../../constants';
 
 // --- Sub-components for better readability ---
 const SchuelerPlatzCard: React.FC<{ 
@@ -571,7 +572,7 @@ const SitzplanView: React.FC = () => {
             const systemInstruction = `Du bist ein erfahrener Pädagoge und erstellst einen optimalen Sitzplan. Die Eigenschaft 'desks' im Raumlayout gibt die Koordinaten des Lehrerpults an. Dies definiert die "Vorderseite" des Raumes. Anweisungen wie "vorne" oder "in der ersten Reihe" beziehen sich auf die Nähe zu diesen Pult-Koordinaten. Deine Aufgabe ist es, die anonymisierten SchülerInnen auf die verfügbaren Sitzplätze zu verteilen. Berücksichtige die Anweisungen des Nutzers und die pädagogischen Merkmale der SchülerInnen. Gib als Antwort NUR ein JSON-Objekt zurück, das ein Array namens "placements" enthält. Jedes Element im Array muss ein Objekt mit "studentId" (die anonyme ID), "row" und "col" sein. Platziere JEDEN Schüler aus der Liste.`;
             const fullPrompt = `Raumlayout: ${JSON.stringify(layout)}\nAnonymisierte SchülerInnenliste: ${JSON.stringify(anonymousStudents)}\n\nAnweisung des Nutzers: "${processedAiPrompt}"`;
             
-            const response = await ai.models.generateContent({ model: 'gemini-2.5-flash', contents: fullPrompt, config: { systemInstruction, responseMimeType: "application/json", } });
+            const response = await ai.models.generateContent({ model: GEMINI_MODEL, contents: fullPrompt, config: { systemInstruction, responseMimeType: "application/json", } });
             
             const jsonString = response.text; 
             const result = JSON.parse(jsonString);

@@ -11,6 +11,7 @@ import { Schueler, Leistungsnachweis, Notenkategorie, EinzelLeistungsNote, Note,
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
 import AiKeyMissingModal from '../modals/AiKeyMissingModal';
+import { GEMINI_MODEL } from '../../constants';
 
 const getInitials = (firstName: string, lastName: string) => {
     return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase();
@@ -416,7 +417,7 @@ Halte dich strikt an die folgenden Regeln:
                 }
 
                 const response = await ai.models.generateContent({
-                    model: 'gemini-2.5-flash',
+                    model: GEMINI_MODEL,
                     contents: fullPrompt,
                     config: { systemInstruction: finalSystemInstruction }
                 });
