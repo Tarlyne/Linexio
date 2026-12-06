@@ -15,7 +15,7 @@ import SegmentedControl, { SegmentedControlOption } from '../ui/SegmentedControl
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
 import AiKeyMissingModal from '../modals/AiKeyMissingModal';
-import { GEMINI_MODEL } from '../../constants';
+import { GEMINI_MODEL, GEMINI_THINKING_CONFIG } from '../../constants';
 import GroupGradingModal from '../modals/GroupGradingModal';
 
 type Mode = 'zufällig' | 'manuell' | 'intelligent';
@@ -281,6 +281,7 @@ const GruppeneinteilungView: React.FC = () => {
                 config: {
                     systemInstruction,
                     responseMimeType: "application/json",
+                    thinkingConfig: GEMINI_THINKING_CONFIG,
                 }
             });
 

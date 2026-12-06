@@ -11,7 +11,7 @@ import { Schueler, Leistungsnachweis, Notenkategorie, EinzelLeistungsNote, Note,
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
 import AiKeyMissingModal from '../modals/AiKeyMissingModal';
-import { GEMINI_MODEL } from '../../constants';
+import { GEMINI_MODEL, GEMINI_THINKING_CONFIG } from '../../constants';
 
 const getInitials = (firstName: string, lastName: string) => {
     return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase();
@@ -419,7 +419,7 @@ Halte dich strikt an die folgenden Regeln:
                 const response = await ai.models.generateContent({
                     model: GEMINI_MODEL,
                     contents: fullPrompt,
-                    config: { systemInstruction: finalSystemInstruction }
+                    config: { systemInstruction: finalSystemInstruction, thinkingConfig: GEMINI_THINKING_CONFIG }
                 });
     
                 const rawText = response.text;
