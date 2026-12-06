@@ -29,6 +29,7 @@ import ConfirmDeleteSchoolYearModal from '../modals/ConfirmDeleteSchoolYearModal
 import ConfirmSchoolYearAdvanceModal from '../modals/ConfirmSchoolYearAdvanceModal';
 import Input from '../ui/Input';
 import RequestLicenseModal from '../modals/RequestLicenseModal';
+import { useToolsContext } from '../../context/ToolsContext';
 
 
 interface TabProps {
@@ -595,6 +596,40 @@ const BackupTab: React.FC = () => {
 };
 
 const KuenstlicheIntelligenzTab: React.FC = () => {
+    const { licenseStatus } = useLicenseContext();
+    const { hasAiKey, onSaveAiKey, onRemoveAiKey } = useToolsContext();
+    const { showToast } = useToastContext();
+    const { setActiveSettingsTab } = useUIContext();
+    const isSupporter = licenseStatus === 'PRO' || licenseStatus === 'ALPHA_TESTER';
+
+    const [keyInput, setKeyInput] = useState('');
+    const [showKey, setShowKey] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+
+    const handleSaveKey = async () => {
+        if (!keyInput.trim() || !isSupporter) return;
+        setIsSaving(true);
+        try {
+            await onSaveAiKey(keyInput);
+            setKeyInput('');
+            setShowKey(false);
+            showToast('API-Schlüssel gespeichert.', 'success');
+        } catch (error) {
+            showToast((error as Error).message || 'Der Schlüssel konnte nicht gespeichert werden.', 'error');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleRemoveKey = async () => {
+        try {
+            await onRemoveAiKey();
+            showToast('API-Schlüssel entfernt.', 'success');
+        } catch (error) {
+            showToast('Der Schlüssel konnte nicht entfernt werden.', 'error');
+        }
+    };
+
     return (
         <div className="bg-[var(--color-ui-primary)] p-8 rounded-lg border border-[var(--color-border)] w-full max-w-3xl space-y-6 mx-auto">
             <div>
@@ -602,6 +637,84 @@ const KuenstlicheIntelligenzTab: React.FC = () => {
                 <p className="text-[var(--color-text-tertiary)]">
                     Um Ihnen erweiterte Funktionen anzubieten, nutzt Linexio in bestimmten Bereichen künstliche Intelligenz. Aktuell betrifft dies die optionalen Werkzeuge "Intelligente Gruppeneinteilung", "Intelligenter Sitzplan" sowie die Generierung von Feedback-Texten für Klausuren.
                 </p>
+            </div>
+
+            <div className="bg-[var(--color-ui-highlight)] p-5 rounded-lg border border-[var(--color-border)] space-y-4">
+                <h4 className="text-lg font-semibold text-[var(--color-text-primary)]">Ihr persönlicher Gemini-API-Schlüssel</h4>
+                <p className="text-sm text-[var(--color-text-tertiary)]">
+                    Die KI-Funktionen verwenden Ihren eigenen Zugang zu Googles Gemini. Dadurch laufen Nutzung und eventuelle Kosten über Ihr eigenes Google-Konto.
+                </p>
+
+                {!isSupporter && (
+                    <div className="flex items-start gap-3 bg-[var(--color-warning-secondary-transparent)] p-3 rounded-md border border-[var(--color-border)]">
+                        <LockClosedIcon className="w-5 h-5 text-[var(--color-warning-text)] flex-shrink-0 mt-0.5" />
+                        <p className="text-sm text-[var(--color-text-secondary)]">
+                            Die Eingabe eines API-Schlüssels ist Unterstützern vorbehalten.
+                            <button onClick={() => setActiveSettingsTab('support')} className="ml-1 underline hover:text-[var(--color-text-primary)]">Mehr zur Unterstützung</button>
+                        </p>
+                    </div>
+                )}
+
+                {hasAiKey ? (
+                    <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-2 text-[var(--color-success-text)]">
+                            <CheckCircleIcon className="w-5 h-5" />
+                            <span className="text-sm font-medium">Ein API-Schlüssel ist hinterlegt.</span>
+                        </div>
+                        <Button variant="secondary" onClick={handleRemoveKey}>
+                            <TrashIcon className="w-4 h-4 mr-2" /> Entfernen
+                        </Button>
+                    </div>
+                ) : (
+                    <p className="text-sm text-[var(--color-text-tertiary)]">Es ist noch kein API-Schlüssel hinterlegt.</p>
+                )}
+
+                <div className="flex items-end gap-3">
+                    <div className="flex-1">
+                        <Input
+                            label={hasAiKey ? 'Schlüssel ersetzen' : 'API-Schlüssel'}
+                            id="gemini-api-key"
+                            type={showKey ? 'text' : 'password'}
+                            placeholder="API-Schlüssel hier einfügen..."
+                            autoComplete="off"
+                            spellCheck={false}
+                            value={keyInput}
+                            onChange={(e) => setKeyInput(e.target.value)}
+                            disabled={!isSupporter}
+                        />
+                    </div>
+                    <Button variant="secondary" onClick={() => setShowKey(v => !v)} disabled={!isSupporter} className="h-10" aria-label={showKey ? 'Schlüssel verbergen' : 'Schlüssel anzeigen'}>
+                        {showKey ? 'Verbergen' : 'Anzeigen'}
+                    </Button>
+                    <Button onClick={handleSaveKey} disabled={!isSupporter || !keyInput.trim() || isSaving} className="h-10">
+                        {isSaving ? <SpinnerIcon /> : 'Speichern'}
+                    </Button>
+                </div>
+
+                <p className="text-xs text-[var(--color-text-tertiary)]">
+                    Der Schlüssel wird verschlüsselt ausschließlich auf diesem Gerät gespeichert und nicht in Backups aufgenommen. Auf einem anderen Gerät oder nach einer Passwortänderung müssen Sie ihn erneut eingeben.
+                </p>
+            </div>
+
+            <div className="space-y-3">
+                <h4 className="text-lg font-semibold text-[var(--color-text-primary)]">So erhalten Sie einen API-Schlüssel</h4>
+                <ol className="list-decimal list-inside space-y-1 text-sm text-[var(--color-text-secondary)] ml-1">
+                    <li>
+                        Öffnen Sie <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-accent-text)]">Google AI Studio (aistudio.google.com/apikey)</a> und melden Sie sich mit Ihrem Google-Konto an.
+                    </li>
+                    <li>Stimmen Sie bei der ersten Anmeldung den Nutzungsbedingungen zu.</li>
+                    <li>Wählen Sie dort „API-Schlüssel erstellen" (Create API key). Falls Google nach einem Projekt fragt, wählen Sie ein vorhandenes aus oder legen Sie ein neues an (der Name ist egal, z. B. „Linexio").</li>
+                    <li>Kopieren Sie den erzeugten Schlüssel und fügen Sie ihn oben ein.</li>
+                </ol>
+                <p className="text-xs text-[var(--color-text-tertiary)]">
+                    Die Oberfläche von Google kann sich ändern. Je nach Google-Konto und Nutzung können Kontingente oder Kosten anfallen; diese regelt allein Google.
+                </p>
+                <div className="flex items-start gap-3 bg-[var(--color-ui-secondary)]/40 p-3 rounded-md border border-[var(--color-border)]">
+                    <ExclamationCircleIcon className="w-5 h-5 text-[var(--color-warning-text)] flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-[var(--color-text-secondary)]">
+                        <strong>Wichtig:</strong> Behandeln Sie den Schlüssel wie ein Passwort. Geben Sie ihn nicht weiter und veröffentlichen Sie ihn nirgends. Bei Verdacht auf Missbrauch löschen Sie ihn in Google AI Studio und erstellen einen neuen.
+                    </p>
+                </div>
             </div>
             
             <div className="space-y-2">
@@ -874,7 +987,7 @@ const SupportTab: React.FC = () => {
                                 Sie können unbegrenzt Lerngruppen und Schüler anlegen und alle Grundfunktionen dauerhaft kostenlos nutzen.
                             </p>
                             <p>
-                                In manchen Bereichen haben wir optional die Möglichkeit eingebaut, sich von einer KI unterstützen zu lassen. Da jedoch die Bereitstellung von künstlicher Intelligenz laufende Serverkosten verursacht, haben wir die Nutzung der KI eingeschränkt.
+                                In manchen Bereichen haben wir optional die Möglichkeit eingebaut, sich von einer KI unterstützen zu lassen. Diese Funktionen sind Unterstützern vorbehalten und werden über den persönlichen Google-Gemini-API-Schlüssel der Nutzerin bzw. des Nutzers betrieben (Einrichtung unter „Künstliche Intelligenz“).
                             </p>
                             <p>
                                 Wenn Ihnen Linexio gefällt, würden wir uns sehr über Ihre Unterstützung freuen. ❤️

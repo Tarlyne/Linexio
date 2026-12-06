@@ -48,6 +48,9 @@ export const LAST_BACKUP_TIMESTAMP_KEY = 'last_backup_timestamp';
 export const BIOMETRICS_ENABLED_KEY = 'biometrics_enabled';
 export const LICENSE_STATUS_KEY = 'license_status';
 export const LICENSE_OWNER_KEY = 'license_owner';
+// Persönlicher Gemini-API-Key (verschlüsselt). Bewusst NICHT in DB_KEYS: Er soll nicht in
+// Backups landen, und alte Backups (ohne diesen Eintrag) müssen weiterhin wiederherstellbar bleiben.
+export const AI_API_KEY_KEY = 'ai_api_key';
 
 
 // Array aller Schlüssel für Backup/Restore

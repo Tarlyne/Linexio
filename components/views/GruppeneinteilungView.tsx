@@ -14,6 +14,9 @@ import { useUIContext } from '../../context/UIContext';
 import SegmentedControl, { SegmentedControlOption } from '../ui/SegmentedControl';
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
+import AiKeyMissingModal from '../modals/AiKeyMissingModal';
+import { GEMINI_THINKING_CONFIG } from '../../constants';
+import { generateWithFallback, describeAiError } from '../../services/geminiHelper';
 import GroupGradingModal from '../modals/GroupGradingModal';
 
 type Mode = 'zufällig' | 'manuell' | 'intelligent';
@@ -42,6 +45,7 @@ const GruppeneinteilungView: React.FC = () => {
     
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
     const [isSupporterModalOpen, setIsSupporterModalOpen] = useState(false);
+    const [isAiKeyMissingModalOpen, setIsAiKeyMissingModalOpen] = useState(false);
     const [isGradingModalOpen, setIsGradingModalOpen] = useState(false); // NEW
     const [isGenerating, setIsGenerating] = useState(false);
     const [aiError, setAiError] = useState<string | null>(null);
@@ -217,6 +221,10 @@ const GruppeneinteilungView: React.FC = () => {
 
     const handleAiClick = () => {
         if (isSupporter) {
+            if (!ai) {
+                setIsAiKeyMissingModalOpen(true);
+                return;
+            }
             setAiError(null); 
             setIsAiModalOpen(true);
         } else {
@@ -225,7 +233,7 @@ const GruppeneinteilungView: React.FC = () => {
     };
 
     const handleGenerateAiGruppen = async () => {
-        if (!aiPrompt.trim()) return;
+        if (!aiPrompt.trim() || !ai || !isSupporter) return;
         
         setAiError(null);
         setIsGenerating(true);
@@ -268,12 +276,12 @@ const GruppeneinteilungView: React.FC = () => {
             
             const fullPrompt = `SchülerInnenliste: ${JSON.stringify(anonymousStudents)}\n\nAnweisung des Nutzers: "${processedAiPrompt}"`;
             
-            const response = await ai.models.generateContent({
-                model: 'gemini-2.5-flash',
+            const response = await generateWithFallback(ai, {
                 contents: fullPrompt,
                 config: {
                     systemInstruction,
                     responseMimeType: "application/json",
+                    thinkingConfig: GEMINI_THINKING_CONFIG,
                 }
             });
 
@@ -295,7 +303,7 @@ const GruppeneinteilungView: React.FC = () => {
 
         } catch (error) {
             console.error("Fehler bei der KI-Anfrage:", error);
-            setAiError("Ein Fehler ist aufgetreten. Bitte prüfen Sie Ihre Anweisung oder versuchen Sie es erneut.");
+            setAiError(describeAiError(error, "Ein Fehler ist aufgetreten. Bitte prüfen Sie Ihre Anweisung oder versuchen Sie es erneut."));
         } finally {
             setIsGenerating(false);
         }
@@ -569,6 +577,10 @@ const GruppeneinteilungView: React.FC = () => {
         <SupporterModal
             isOpen={isSupporterModalOpen}
             onClose={() => setIsSupporterModalOpen(false)}
+        />
+        <AiKeyMissingModal
+            isOpen={isAiKeyMissingModalOpen}
+            onClose={() => setIsAiKeyMissingModalOpen(false)}
         />
         <GroupGradingModal
             isOpen={isGradingModalOpen}

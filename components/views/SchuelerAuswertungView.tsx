@@ -10,6 +10,9 @@ import SchuelerFeedbackAiModal from '../modals/SchuelerFeedbackAiModal';
 import { Schueler, Leistungsnachweis, Notenkategorie, EinzelLeistungsNote, Note, Klausuraufgabe, NoteMapEntry, KlausurNoteMapEntry } from '../../context/types';
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
+import AiKeyMissingModal from '../modals/AiKeyMissingModal';
+import { GEMINI_THINKING_CONFIG, GEMINI_MODEL, GEMINI_FALLBACK_MODEL } from '../../constants';
+import { generateWithFallback, describeAiError, isAuthError, isCapacityError } from '../../services/geminiHelper';
 
 const getInitials = (firstName: string, lastName: string) => {
     return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase();
@@ -49,6 +52,7 @@ const SchuelerAuswertungView: React.FC = () => {
 
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
     const [isSupporterModalOpen, setIsSupporterModalOpen] = useState(false);
+    const [isAiKeyMissingModalOpen, setIsAiKeyMissingModalOpen] = useState(false);
     const [aiPrompt, setAiPrompt] = useState("");
     const [isGenerating, setIsGenerating] = useState(false);
     const [aiError, setAiError] = useState<string | null>(null);
@@ -333,6 +337,10 @@ const SchuelerAuswertungView: React.FC = () => {
 
     const handleAiClick = () => {
         if (isSupporter) {
+            if (!ai) {
+                setIsAiKeyMissingModalOpen(true);
+                return;
+            }
             setIsAiModalOpen(true);
         } else {
             setIsSupporterModalOpen(true);
@@ -340,7 +348,7 @@ const SchuelerAuswertungView: React.FC = () => {
     };
 
     const handleGenerateAiFeedback = async () => {
-        if (!aiPrompt.trim() || !schueler || !leistungsnachweis || !noteData || !selectedLerngruppe) return;
+        if (!aiPrompt.trim() || !schueler || !leistungsnachweis || !noteData || !selectedLerngruppe || !ai || !isSupporter) return;
     
         setAiError(null);
         setIsGenerating(true);
@@ -409,11 +417,10 @@ Halte dich strikt an die folgenden Regeln:
                     setGenerationStatus(`(Versuch ${i + 1}/${MAX_RETRIES + 1})`);
                 }
 
-                const response = await ai.models.generateContent({
-                    model: 'gemini-2.5-flash',
+                const response = await generateWithFallback(ai, {
                     contents: fullPrompt,
-                    config: { systemInstruction: finalSystemInstruction }
-                });
+                    config: { systemInstruction: finalSystemInstruction, thinkingConfig: GEMINI_THINKING_CONFIG }
+                }, { models: [GEMINI_FALLBACK_MODEL, GEMINI_MODEL], onStatus: setGenerationStatus });
     
                 const rawText = response.text;
                 const textWithCommas = rawText.replace(/\b(\d+)\.(\d+)\b/g, '$1,$2');
@@ -434,15 +441,10 @@ Halte dich strikt an die folgenden Regeln:
     
             } catch (error: any) {
                 console.error(`Versuch ${i + 1} fehlgeschlagen:`, error);
-                if (i === MAX_RETRIES) {
-                    const errorMessage = error.message.toLowerCase();
-                    if (errorMessage.includes('safety') || errorMessage.includes('blocked')) {
-                        setAiError("Der generierte Text wurde blockiert. Bitte versuchen Sie es erneut oder formulieren Sie Ihre Stichpunkte leicht um.");
-                    } else if (errorMessage.includes('quota') || errorMessage.includes('rate limit')) {
-                        setAiError("Die KI ist zurzeit ausgelastet. Bitte warten Sie einen Moment und versuchen Sie es dann erneut.");
-                    } else {
-                        setAiError("Die Anfrage konnte nicht gesendet werden. Bitte prüfen Sie Ihre Internetverbindung.");
-                    }
+                // Abgelehnter Key oder Auslastung werden durch sofortiges Wiederholen nicht besser.
+                if (i === MAX_RETRIES || isAuthError(error) || isCapacityError(error)) {
+                    setAiError(describeAiError(error, "Die Anfrage konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut."));
+                    break;
                 }
             }
         }
@@ -682,6 +684,10 @@ Halte dich strikt an die folgenden Regeln:
             <SupporterModal
                 isOpen={isSupporterModalOpen}
                 onClose={() => setIsSupporterModalOpen(false)}
+            />
+            <AiKeyMissingModal
+                isOpen={isAiKeyMissingModalOpen}
+                onClose={() => setIsAiKeyMissingModalOpen(false)}
             />
         </>
     );
