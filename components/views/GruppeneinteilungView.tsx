@@ -15,7 +15,8 @@ import SegmentedControl, { SegmentedControlOption } from '../ui/SegmentedControl
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
 import AiKeyMissingModal from '../modals/AiKeyMissingModal';
-import { GEMINI_MODEL, GEMINI_THINKING_CONFIG } from '../../constants';
+import { GEMINI_THINKING_CONFIG } from '../../constants';
+import { generateWithFallback, describeAiError } from '../../services/geminiHelper';
 import GroupGradingModal from '../modals/GroupGradingModal';
 
 type Mode = 'zufällig' | 'manuell' | 'intelligent';
@@ -275,8 +276,7 @@ const GruppeneinteilungView: React.FC = () => {
             
             const fullPrompt = `SchülerInnenliste: ${JSON.stringify(anonymousStudents)}\n\nAnweisung des Nutzers: "${processedAiPrompt}"`;
             
-            const response = await ai.models.generateContent({
-                model: GEMINI_MODEL,
+            const response = await generateWithFallback(ai, {
                 contents: fullPrompt,
                 config: {
                     systemInstruction,
@@ -303,7 +303,7 @@ const GruppeneinteilungView: React.FC = () => {
 
         } catch (error) {
             console.error("Fehler bei der KI-Anfrage:", error);
-            setAiError("Ein Fehler ist aufgetreten. Bitte prüfen Sie Ihre Anweisung oder versuchen Sie es erneut.");
+            setAiError(describeAiError(error, "Ein Fehler ist aufgetreten. Bitte prüfen Sie Ihre Anweisung oder versuchen Sie es erneut."));
         } finally {
             setIsGenerating(false);
         }

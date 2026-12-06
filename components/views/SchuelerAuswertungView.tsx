@@ -11,7 +11,8 @@ import { Schueler, Leistungsnachweis, Notenkategorie, EinzelLeistungsNote, Note,
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
 import AiKeyMissingModal from '../modals/AiKeyMissingModal';
-import { GEMINI_MODEL, GEMINI_THINKING_CONFIG } from '../../constants';
+import { GEMINI_THINKING_CONFIG } from '../../constants';
+import { generateWithFallback, describeAiError, isAuthError } from '../../services/geminiHelper';
 
 const getInitials = (firstName: string, lastName: string) => {
     return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase();
@@ -416,8 +417,7 @@ Halte dich strikt an die folgenden Regeln:
                     setGenerationStatus(`(Versuch ${i + 1}/${MAX_RETRIES + 1})`);
                 }
 
-                const response = await ai.models.generateContent({
-                    model: GEMINI_MODEL,
+                const response = await generateWithFallback(ai, {
                     contents: fullPrompt,
                     config: { systemInstruction: finalSystemInstruction, thinkingConfig: GEMINI_THINKING_CONFIG }
                 });
@@ -441,15 +441,10 @@ Halte dich strikt an die folgenden Regeln:
     
             } catch (error: any) {
                 console.error(`Versuch ${i + 1} fehlgeschlagen:`, error);
-                if (i === MAX_RETRIES) {
-                    const errorMessage = error.message.toLowerCase();
-                    if (errorMessage.includes('safety') || errorMessage.includes('blocked')) {
-                        setAiError("Der generierte Text wurde blockiert. Bitte versuchen Sie es erneut oder formulieren Sie Ihre Stichpunkte leicht um.");
-                    } else if (errorMessage.includes('quota') || errorMessage.includes('rate limit')) {
-                        setAiError("Die KI ist zurzeit ausgelastet. Bitte warten Sie einen Moment und versuchen Sie es dann erneut.");
-                    } else {
-                        setAiError("Die Anfrage konnte nicht gesendet werden. Bitte prüfen Sie Ihre Internetverbindung.");
-                    }
+                // Ein abgelehnter Key wird durch Wiederholen nicht besser.
+                if (i === MAX_RETRIES || isAuthError(error)) {
+                    setAiError(describeAiError(error, "Die Anfrage konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut."));
+                    break;
                 }
             }
         }
