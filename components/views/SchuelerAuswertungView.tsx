@@ -10,6 +10,7 @@ import SchuelerFeedbackAiModal from '../modals/SchuelerFeedbackAiModal';
 import { Schueler, Leistungsnachweis, Notenkategorie, EinzelLeistungsNote, Note, Klausuraufgabe, NoteMapEntry, KlausurNoteMapEntry } from '../../context/types';
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
+import AiKeyMissingModal from '../modals/AiKeyMissingModal';
 
 const getInitials = (firstName: string, lastName: string) => {
     return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase();
@@ -49,6 +50,7 @@ const SchuelerAuswertungView: React.FC = () => {
 
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
     const [isSupporterModalOpen, setIsSupporterModalOpen] = useState(false);
+    const [isAiKeyMissingModalOpen, setIsAiKeyMissingModalOpen] = useState(false);
     const [aiPrompt, setAiPrompt] = useState("");
     const [isGenerating, setIsGenerating] = useState(false);
     const [aiError, setAiError] = useState<string | null>(null);
@@ -333,6 +335,10 @@ const SchuelerAuswertungView: React.FC = () => {
 
     const handleAiClick = () => {
         if (isSupporter) {
+            if (!ai) {
+                setIsAiKeyMissingModalOpen(true);
+                return;
+            }
             setIsAiModalOpen(true);
         } else {
             setIsSupporterModalOpen(true);
@@ -340,7 +346,7 @@ const SchuelerAuswertungView: React.FC = () => {
     };
 
     const handleGenerateAiFeedback = async () => {
-        if (!aiPrompt.trim() || !schueler || !leistungsnachweis || !noteData || !selectedLerngruppe) return;
+        if (!aiPrompt.trim() || !schueler || !leistungsnachweis || !noteData || !selectedLerngruppe || !ai || !isSupporter) return;
     
         setAiError(null);
         setIsGenerating(true);
@@ -682,6 +688,10 @@ Halte dich strikt an die folgenden Regeln:
             <SupporterModal
                 isOpen={isSupporterModalOpen}
                 onClose={() => setIsSupporterModalOpen(false)}
+            />
+            <AiKeyMissingModal
+                isOpen={isAiKeyMissingModalOpen}
+                onClose={() => setIsAiKeyMissingModalOpen(false)}
             />
         </>
     );

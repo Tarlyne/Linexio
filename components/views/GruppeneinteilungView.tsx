@@ -14,6 +14,7 @@ import { useUIContext } from '../../context/UIContext';
 import SegmentedControl, { SegmentedControlOption } from '../ui/SegmentedControl';
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
+import AiKeyMissingModal from '../modals/AiKeyMissingModal';
 import GroupGradingModal from '../modals/GroupGradingModal';
 
 type Mode = 'zufällig' | 'manuell' | 'intelligent';
@@ -42,6 +43,7 @@ const GruppeneinteilungView: React.FC = () => {
     
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
     const [isSupporterModalOpen, setIsSupporterModalOpen] = useState(false);
+    const [isAiKeyMissingModalOpen, setIsAiKeyMissingModalOpen] = useState(false);
     const [isGradingModalOpen, setIsGradingModalOpen] = useState(false); // NEW
     const [isGenerating, setIsGenerating] = useState(false);
     const [aiError, setAiError] = useState<string | null>(null);
@@ -217,6 +219,10 @@ const GruppeneinteilungView: React.FC = () => {
 
     const handleAiClick = () => {
         if (isSupporter) {
+            if (!ai) {
+                setIsAiKeyMissingModalOpen(true);
+                return;
+            }
             setAiError(null); 
             setIsAiModalOpen(true);
         } else {
@@ -225,7 +231,7 @@ const GruppeneinteilungView: React.FC = () => {
     };
 
     const handleGenerateAiGruppen = async () => {
-        if (!aiPrompt.trim()) return;
+        if (!aiPrompt.trim() || !ai || !isSupporter) return;
         
         setAiError(null);
         setIsGenerating(true);
@@ -569,6 +575,10 @@ const GruppeneinteilungView: React.FC = () => {
         <SupporterModal
             isOpen={isSupporterModalOpen}
             onClose={() => setIsSupporterModalOpen(false)}
+        />
+        <AiKeyMissingModal
+            isOpen={isAiKeyMissingModalOpen}
+            onClose={() => setIsAiKeyMissingModalOpen(false)}
         />
         <GroupGradingModal
             isOpen={isGradingModalOpen}

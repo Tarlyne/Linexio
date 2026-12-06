@@ -4,6 +4,15 @@ export const CHANGELOG: ChangelogData = {
   "_comment": "Hinweis: Wir behalten künftig nur die letzten 3 Versionen im Verlauf, um die Datei übersichtlich zu halten.",
   "versions": [
     {
+      "version": "0.9.81-alpha",
+      "date": "2026-12-06",
+      "changes": [
+        "KI: Die KI-Funktionen nutzen künftig Ihren persönlichen Google-Gemini-API-Schlüssel. Sie können ihn unter Einstellungen → Künstliche Intelligenz hinterlegen; dort finden Sie auch eine Anleitung zur Erstellung. Die Funktionen bleiben Unterstützern vorbehalten.",
+        "Sicherheit: Der bisherige gemeinsame KI-Schlüssel wurde aus der App entfernt. Ihr Schlüssel wird verschlüsselt nur auf Ihrem Gerät gespeichert und nicht in Backups aufgenommen.",
+        "Ihre bestehenden Daten (Lerngruppen, Noten, Notizen usw.) sind von dieser Änderung nicht betroffen."
+      ]
+    },
+    {
       "version": "0.9.80-alpha",
       "date": "2026-01-05",
       "changes": [
@@ -21,15 +30,6 @@ export const CHANGELOG: ChangelogData = {
         "PDF-Export: Vertikale Positionierung bei kombinierten Berichten korrigiert (kein Überlaufen mehr).",
         "Refactoring: Vollständiges Daten-Mapping für Sekundärberichte (Aufgabenpunkte & Einzelnoten werden nun korrekt zugeordnet).",
         "Stabilität: Interne Datenflüsse zwischen Vorschau und Export synchronisiert."
-      ]
-    },
-    {
-      "version": "0.9.75-alpha",
-      "date": "2025-12-11",
-      "changes": [
-        "UI: Splash-Screens für alle iPad-Größen optimiert (keine Verzerrungen mehr).",
-        "System: Aggressiver Update-Check – Die App erkennt Updates nun zuverlässiger und schneller.",
-        "Fix: Darstellung auf kleineren iPads verbessert."
       ]
     }
   ]

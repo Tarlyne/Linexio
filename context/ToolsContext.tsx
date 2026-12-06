@@ -5,9 +5,13 @@ import {
 } from './types';
 import { useLerngruppenContext } from './LerngruppenContext';
 import { toolsStore } from '../store/toolsStore';
+import { aiKeyStore } from '../store/aiKeyStore';
 
 interface ToolsContextState {
-    ai: GoogleGenAI;
+    ai: GoogleGenAI | null;
+    hasAiKey: boolean;
+    onSaveAiKey: (apiKey: string) => Promise<void>;
+    onRemoveAiKey: () => Promise<void>;
     pickedSchuelerIds: { [key: string]: string[] };
     onMarkSchuelerAsPicked: (lerngruppeId: string, schuelerId: string) => Promise<void>;
     onResetPickedList: (lerngruppeId: string) => Promise<void>;
@@ -52,21 +56,24 @@ export const ToolsContextProvider: React.FC<{ children: ReactNode }> = ({ childr
     
     const toolsState = useSyncExternalStore(toolsStore.subscribe, toolsStore.getState);
     
-    // Robuste Initialisierung: Falls der Key fehlt (z.B. im Build), nutze einen Platzhalter,
-    // damit die App nicht abstürzt. Die KI-Funktionen werden dann fehlschlagen, aber die App läuft.
+    // Jeder Nutzer verwendet ausschließlich seinen eigenen, lokal gespeicherten API-Key.
+    // Ohne Key ist `ai` null; es gibt bewusst keinen Fallback auf einen gemeinsamen Key.
+    const { apiKey } = useSyncExternalStore(aiKeyStore.subscribe, aiKeyStore.getState);
+
+    useEffect(() => {
+        aiKeyStore.actions.load();
+        return () => aiKeyStore.actions.clearMemory();
+    }, []);
+
     const ai = useMemo(() => {
-        const apiKey = process.env.API_KEY || 'MISSING_API_KEY_PLACEHOLDER';
+        if (!apiKey) return null;
         try {
             return new GoogleGenAI({ apiKey });
         } catch (e) {
-            console.error("Failed to initialize GoogleGenAI. AI features will be disabled.", e);
-            // Return a dummy object or a valid instance with a placeholder key to prevent crash
-            // The SDK might throw in constructor if key is missing, so we catch it.
-            // We return a new instance with the placeholder, which should pass constructor check 
-            // but fail on actual API calls.
-            return new GoogleGenAI({ apiKey: 'MISSING_API_KEY_PLACEHOLDER' });
+            console.error("Der KI-Client konnte nicht initialisiert werden.", e);
+            return null;
         }
-    }, []);
+    }, [apiKey]);
 
     useEffect(() => {
         if (lerngruppen.length > 0) {
@@ -90,6 +97,9 @@ export const ToolsContextProvider: React.FC<{ children: ReactNode }> = ({ childr
 
     const value: ToolsContextState = {
         ai,
+        hasAiKey: !!ai,
+        onSaveAiKey: aiKeyStore.actions.save,
+        onRemoveAiKey: aiKeyStore.actions.remove,
         ...toolsState,
         onMarkSchuelerAsPicked: toolsStore.actions.markSchuelerAsPicked,
         onResetPickedList: toolsStore.actions.resetPickedList,

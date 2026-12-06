@@ -14,6 +14,7 @@ import { useToastContext } from '../../context/ToastContext';
 import Switch from '../ui/Switch';
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
+import AiKeyMissingModal from '../modals/AiKeyMissingModal';
 
 // --- Sub-components for better readability ---
 const SchuelerPlatzCard: React.FC<{ 
@@ -117,6 +118,7 @@ const SitzplanView: React.FC = () => {
   const [isSchuelerListOpen, setIsSchuelerListOpen] = useState(true);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isSupporterModalOpen, setIsSupporterModalOpen] = useState(false);
+  const [isAiKeyMissingModalOpen, setIsAiKeyMissingModalOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState(sitzplan?.aiPrompt || '');
   const [isGenerating, setIsGenerating] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -487,6 +489,11 @@ const SitzplanView: React.FC = () => {
 
     const handleAiClick = () => {
         if (isSupporter) {
+            if (!ai) {
+                setIsAiKeyMissingModalOpen(true);
+                setPopoverAnchorEl(null);
+                return;
+            }
             setAiPrompt(sitzplan?.aiPrompt || '');
             setIsAiModalOpen(true);
         } else {
@@ -496,7 +503,7 @@ const SitzplanView: React.FC = () => {
     };
 
     const handleGenerateAiSitzplan = async () => {
-        if (!sitzplan || !aiPrompt.trim()) return;
+        if (!sitzplan || !aiPrompt.trim() || !ai || !isSupporter) return;
         setAiError(null);
         
         const pinnedPlacements: typeof sitzplan.schuelerPlacements = {};
@@ -785,6 +792,10 @@ const SitzplanView: React.FC = () => {
       <SupporterModal
         isOpen={isSupporterModalOpen}
         onClose={() => setIsSupporterModalOpen(false)}
+      />
+      <AiKeyMissingModal
+        isOpen={isAiKeyMissingModalOpen}
+        onClose={() => setIsAiKeyMissingModalOpen(false)}
       />
     </>
   );

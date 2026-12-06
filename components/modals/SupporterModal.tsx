@@ -30,7 +30,7 @@ const SupporterModal: React.FC<SupporterModalProps> = ({ isOpen, onClose }) => {
         <div>
             <h3 className="text-lg font-bold text-[var(--color-text-primary)]">Exklusiv für Unterstützer</h3>
             <p className="text-[var(--color-text-secondary)] mt-2">
-                Diese KI-Funktion verursacht laufende Serverkosten. Um das Projekt am Leben zu halten, ist dieses Feature als Dankeschön für unsere Unterstützer reserviert.
+                Die KI-Funktionen sind als Dankeschön für unsere Unterstützer reserviert. Sie nutzen Ihren persönlichen Google-Gemini-API-Schlüssel, den Sie nach der Freischaltung in den Einstellungen hinterlegen können.
             </p>
         </div>
 
