@@ -703,7 +703,7 @@ const KuenstlicheIntelligenzTab: React.FC = () => {
                         Öffnen Sie <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-accent-text)]">Google AI Studio (aistudio.google.com/apikey)</a> und melden Sie sich mit Ihrem Google-Konto an.
                     </li>
                     <li>Stimmen Sie bei der ersten Anmeldung den Nutzungsbedingungen zu.</li>
-                    <li>Wählen Sie dort „API-Schlüssel erstellen" (Create API key).</li>
+                    <li>Wählen Sie dort „API-Schlüssel erstellen" (Create API key). Falls Google nach einem Projekt fragt, wählen Sie ein vorhandenes aus oder legen Sie ein neues an (der Name ist egal, z. B. „Linexio").</li>
                     <li>Kopieren Sie den erzeugten Schlüssel und fügen Sie ihn oben ein.</li>
                 </ol>
                 <p className="text-xs text-[var(--color-text-tertiary)]">
