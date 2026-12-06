@@ -11,8 +11,8 @@ import { Schueler, Leistungsnachweis, Notenkategorie, EinzelLeistungsNote, Note,
 import { useLicenseContext } from '../../context/LicenseContext';
 import SupporterModal from '../modals/SupporterModal';
 import AiKeyMissingModal from '../modals/AiKeyMissingModal';
-import { GEMINI_THINKING_CONFIG } from '../../constants';
-import { generateWithFallback, describeAiError, isAuthError } from '../../services/geminiHelper';
+import { GEMINI_THINKING_CONFIG, GEMINI_MODEL, GEMINI_FALLBACK_MODEL } from '../../constants';
+import { generateWithFallback, describeAiError, isAuthError, isCapacityError } from '../../services/geminiHelper';
 
 const getInitials = (firstName: string, lastName: string) => {
     return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase();
@@ -420,7 +420,7 @@ Halte dich strikt an die folgenden Regeln:
                 const response = await generateWithFallback(ai, {
                     contents: fullPrompt,
                     config: { systemInstruction: finalSystemInstruction, thinkingConfig: GEMINI_THINKING_CONFIG }
-                });
+                }, { models: [GEMINI_FALLBACK_MODEL, GEMINI_MODEL], onStatus: setGenerationStatus });
     
                 const rawText = response.text;
                 const textWithCommas = rawText.replace(/\b(\d+)\.(\d+)\b/g, '$1,$2');
@@ -441,8 +441,8 @@ Halte dich strikt an die folgenden Regeln:
     
             } catch (error: any) {
                 console.error(`Versuch ${i + 1} fehlgeschlagen:`, error);
-                // Ein abgelehnter Key wird durch Wiederholen nicht besser.
-                if (i === MAX_RETRIES || isAuthError(error)) {
+                // Abgelehnter Key oder Auslastung werden durch sofortiges Wiederholen nicht besser.
+                if (i === MAX_RETRIES || isAuthError(error) || isCapacityError(error)) {
                     setAiError(describeAiError(error, "Die Anfrage konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut."));
                     break;
                 }
